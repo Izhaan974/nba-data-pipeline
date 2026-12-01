@@ -1,0 +1,17 @@
+game_date,game_time_et,matchup,team,player,status,reason
+01/27/2026,,POR@WAS,PortlandTrailBlazers,"Avdija,Deni Available Injury/Illness-LowBack;Strain Henderson,Scoot",Out,Injury/Illness-LeftHamstring;Tear
+,,SAC@NYK,SacramentoKings,"LaVine,Zach",Out,"Injury/Illness-LowerBack;Soreness Monk,Malik Out Injury/Illness-RightAnkle;Soreness"
+,,MIL@PHI,MilwaukeeBucks,"Antetokounmpo,Alex",Out,"GLeague-Two-Way Antetokounmpo,Giannis Out Injury/Illness-RightCalf;Strain"
+,,NOP@OKC,NewOrleansPelicans,"Alexander,Trey",Out,"GLeague-Two-Way Dickinson,Hunter Out GLeague-Two-Way"
+,,BKN@PHX,BrooklynNets,"Clowney,Noah",Out,"Injury/Illness-Back;Soreness Etienne,Tyson Out GLeague-Two-Way"
+,,DET@DEN,DetroitPistons,"Jones,Isaac",Out,"GLeague-OnAssignment LeVert,Caris Out Injury/Illness-Illness;Illness"
+,,LAC@UTA,LAClippers,"Beal,Bradley",Out,Injury/Illness-LeftHip;Fracture Injury/Illness-LeftHamstring;Injury
+01/28/2026,,CHI@IND,ChicagoBulls,"Collins,Zach",Out,"Injury/Illness-Right1stToe;Sprain Essengue,Noa Out Injury/Illness-LeftShoulder;Surgery"
+,,LAL@CLE,LosAngelesLakers,"Reaves,Austin",Out,"Injury/Illness-LeftCalf;Strain Thiero,Adou Out Injury/Illness-RightMCL;Sprain"
+,,ATL@BOS,AtlantaHawks,"Dante,N'Faly",Out,"Injury/Illness-RightKnee;TornACL Dennis,RayJ Doubtful GLeague-Two-Way"
+,,NYK@TOR,NewYorkKnicks NOTYETSUBMITTED TorontoRaptors,"Hepburn,Chucky",Out,GLeague-Two-Way
+,,ORL@MIA,OrlandoMagic,"Castleton,Colin",Out,GLeague-Two-Way Injury/Illness-LeftHighAnkle;Sprain
+,,CHA@MEM,CharlotteHornets,"Hall,PJ",Out,"GLeague-Two-Way Plumlee,Mason Out Injury/Illness-RightGroin;Surgery"
+,,MIN@DAL,MinnesotaTimberwolves,"Edwards,Anthony",Questionable,Maintenance
+,,GSW@UTA,GoldenStateWarriors,"ButlerIII,Jimmy",Out,Injury/Illness-RightACL;Tear Injury/Illness-LeftHamstring;
+,,SAS@HOU,SanAntonioSpurs,"Ingram,Harrison",Out,"GLeague-Two-Way JonesGarcia,David Out GLeague-Two-Way"
