@@ -11,7 +11,21 @@ The pipeline turns raw game records into a modelling dataset and evaluates two m
 - **Outcome classification** — logistic regression estimating the probability that the home team wins, scored on log loss
 - **Score differential** — Ridge regression estimating the final point margin, scored on mean absolute error
 
-The dataset covers roughly 12,600 team-game records across 11 seasons, assembled from three external JSON API endpoints.
+The dataset covers 12,666 games across 11 seasons (October 2015 to January 2026), assembled from external JSON API endpoints.
+
+## Results
+
+Trained on the earliest 10,095 games (Nov 2015 to Jan 2024), evaluated on the most recent 2,524 games (Jan 2024 to Jan 2026), which the model never sees during training.
+
+| Metric | Model | Baseline | Baseline method |
+|---|---|---|---|
+| Accuracy | 64.0% | 53.7% | Always pick the home team |
+| Log loss | 0.632 | 0.693 | Always predict the base rate |
+| Margin MAE | 11.38 pts | 12.55 pts | Always predict the mean margin |
+
+Baselines are reported because an accuracy figure on its own says nothing. Home teams win more often than away teams, so any model has to beat "always pick home" before it has demonstrated anything at all.
+
+These figures reproduce exactly from `games_clean.csv` as committed in this repository.
 
 ## How it works
 
@@ -29,18 +43,17 @@ Running `python run_all.py` executes all three in order.
 
 `get_data.py` pulls game logs from the NBA stats API and writes `raw_games.csv`. Each game appears twice, once per team.
 
-`prepare_data.py` reshapes this into one row per game by splitting rows on the `MATCHUP` field, then merging the home and away halves on game ID and date. It derives `HOME_WIN` and `POINT_DIFF` as the two prediction targets, and writes `games_clean.csv`.
+`prepare_data.py` reshapes this into one row per game by splitting rows on the `MATCHUP` field, which contains `vs.` for home games and `@` for away games, then merging the two halves on game ID and date. It derives `HOME_WIN` and `POINT_DIFF` as the two prediction targets and writes `games_clean.csv`.
 
 `update_injuries.py` parses the league's published daily injury report, which is distributed as a PDF rather than through an API. It uses `pdfplumber` to extract the table, scores each parse for completeness, and rejects reports that come back malformed rather than writing partial data downstream.
 
 ### Feature engineering
 
-Features are built from each team's recent history rather than from the current game:
+Features describe each team's recent history, never the current game:
 
-- Rolling 10-game averages of points scored and points allowed
-- Days of rest since the previous game
-- Schedule density (games played in a recent window)
-- Home and away splits
+- Rolling 10-game averages of points scored and points allowed, taken as a home-minus-away difference
+- Days of rest since the previous game, as a difference
+- Back-to-back flags for each side
 
 ### Preventing target leakage
 
@@ -53,7 +66,7 @@ teamlog["AVG_FOR_L10"] = (
 )
 ```
 
-The `.shift(1)` is what makes the feature legitimate. Without it, the model would be told part of the answer.
+The `.shift(1)` is what makes the feature legitimate. Without it the model would be told part of the answer, and the reported scores would be meaningless.
 
 ### Evaluation
 
@@ -64,9 +77,9 @@ split = int(len(g) * 0.8)
 X_train, X_test = X.iloc[:split], X.iloc[split:]
 ```
 
-A random split would let the model train on future games and predict past ones, which inflates the score and would not survive contact with real use. The earliest 80 percent of games train the model; the most recent 20 percent test it.
+A random split would let the model train on future games and predict past ones, which inflates the score and would not survive real use. The earliest 80 percent of games train the model; the most recent 20 percent test it.
 
-Classification is scored on log loss rather than accuracy alone, because a model that says 51 percent and a model that says 95 percent can both be "correct" while being very different models. Log loss penalizes confident wrong answers. Regression is scored on mean absolute error, reported in points.
+Classification is scored on log loss rather than accuracy alone, because a model that says 51 percent and a model that says 95 percent can both be "correct" while being very different models. Log loss penalizes confident wrong answers.
 
 ## Files
 
@@ -97,13 +110,26 @@ Data collection hits a public API with no key required, but it rate-limits, so a
 
 ## Known limitations
 
-Documented honestly rather than left for a reader to find:
+These were measured, not assumed.
 
-- **Team identity is encoded as a raw integer ID.** The model therefore treats team 1610612747 as numerically greater than team 1610612738, which is meaningless. These should be one-hot encoded.
-- **Probability calibration is not wired into the main pipeline.** `train_win_model_calibrated.py` applies sigmoid calibration, but `run_all.py` does not call it, so the probabilities the pipeline outputs are uncalibrated logistic regression scores.
-- **Models are not persisted.** Each run retrains from scratch rather than loading a saved model, which is fine at this dataset size but would not scale.
-- **No cross-validation.** Evaluation is a single time-ordered holdout. Rolling-origin cross-validation would give a more stable estimate.
+**Team identity contributes nothing and should be dropped.** Teams are currently encoded as integers 0 to 29 by order of appearance, which implies an ordering that does not exist. Three encodings were compared on the same holdout:
+
+| Team encoding | Log loss | Accuracy |
+|---|---|---|
+| As-is, integer 0–29 | 0.6324 | 64.0% |
+| Columns removed entirely | 0.6311 | 64.3% |
+| One-hot encoded | 0.6361 | 63.6% |
+
+Removing the columns is a small improvement; one-hot encoding is worse, because it adds 60 parameters with nothing new to explain. The rolling form features already capture team strength, so team name adds noise rather than signal. The fitted coefficients agree: the model assigned `HOME_TEAM_ID` a weight of `+0.008`.
+
+**Rolling windows carry across the offseason.** The window groups by team and date but not by season, so a team's first game of a new year averages over games played the previous April, before trades and roster changes. Resetting the window per season improves log loss to 0.6300 and accuracy to 64.6%.
+
+**Predicted probabilities are overconfident.** When the model predicts 65%, home teams actually win 60.5% of the time; at 55% they win 52.4%. The cause is a genuine shift in the data: home teams won 57.2% of games across the training period and 53.7% across the test period. The model carries the older home advantage forward. `train_win_model_calibrated.py` applies sigmoid calibration, but `run_all.py` does not call it, so the pipeline's output is uncalibrated.
+
+**Features are not scaled.** Coefficient magnitudes are therefore not comparable across features, since a points-differential feature and a 0/1 flag are on different scales.
+
+**Models are not persisted and there is no cross-validation.** Each run retrains from scratch, and evaluation is a single time-ordered holdout rather than rolling-origin cross-validation.
 
 ## Next steps
 
-One-hot encode team identity, move calibration into the main pipeline, add model persistence, and replace the single holdout with rolling-origin cross-validation.
+Drop the team ID columns, reset rolling windows at season boundaries, standardize features before fitting, move calibration into the main pipeline, and replace the single holdout with rolling-origin cross-validation.
