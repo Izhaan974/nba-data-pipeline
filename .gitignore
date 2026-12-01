@@ -179,3 +179,10 @@ cython_debug/
 #  refer to https://docs.cursor.com/context/ignore-files
 .cursorignore
 .cursorindexingignore
+edge_ml.py
+edge_ml_prob.py
+edge_spread.py
+edge_spread_prob.py
+run_today.py
+injuries/_tmp_injury_report.pdf
+injuries/debug_extracted_text.txt
