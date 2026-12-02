@@ -28,6 +28,13 @@ merged = pd.merge(
     on=["GAME_ID", "GAME_DATE"]
 )
 
+# Warn if the merge silently dropped any games
+expected = games["GAME_ID"].nunique()
+if len(merged) < expected:
+    print(f"WARNING: {expected - len(merged)} of {expected} games were dropped in the merge")
+    dropped = set(games["GAME_ID"]) - set(merged["GAME_ID"])
+    print("Dropped GAME_IDs:", sorted(dropped))
+
 # Create labels for the model (later)
 merged["HOME_WIN"] = (merged["HOME_WL"] == "W").astype(int)
 merged["POINT_DIFF"] = merged["HOME_PTS"] - merged["AWAY_PTS"]
